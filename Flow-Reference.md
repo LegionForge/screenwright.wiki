@@ -40,7 +40,7 @@ See **[Video Recording](Video-Recording)**.
 | Action | Required fields | Optional fields | Notes |
 |--------|----------------|-----------------|-------|
 | `navigate` | `url` | `wait_until` (`load` default; `domcontentloaded`/`networkidle`/`commit`) | Relative URLs (starting `/`) are joined to `base_url`. Use `domcontentloaded` for apps with a persistent websocket/SSE connection (live dashboards, log viewers) — `networkidle` times out on them since the connection never idles. |
-| `capture` | `name` | `selector`, `accessibility_snapshot` (bool, default `false`), `pdf` (bool, default `false`) | Screenshot the full page, or a CSS-selected element. `accessibility_snapshot` also writes the *whole page's* accessibility tree to `{name}.aria.yaml`; `pdf` also saves the *whole page* as `{name}.pdf`. Both always whole-page, not scoped to `selector`. See [Accessibility Snapshots](#accessibility-snapshots) and [PDF Export](#pdf-export) below. |
+| `capture` | `name` | `selector`, `accessibility_snapshot` (bool, default `false`), `pdf` (bool, default `false`), `variants` (list, default `[]`) | Screenshot the full page, or a CSS-selected element. `accessibility_snapshot` also writes the *whole page's* accessibility tree to `{name}.aria.yaml`; `pdf` also saves the *whole page* as `{name}.pdf`. Both always whole-page, not scoped to `selector`. `variants` captures this step once per viewport/color-scheme combination instead of once. See [Accessibility Snapshots](#accessibility-snapshots), [PDF Export](#pdf-export), and [Capture Variants](#capture-variants) below. |
 | `fill` | `selector`, `value` | `secret` (bool, default `false`) | Fill an input field. `value` may be `${ENV_VAR}` to pull from the environment instead of a literal — required (not optional) when `secret = true`. See [Credentials in Login Flows](#credentials-in-login-flows) below. |
 | `click` | `selector` | — | Click an element |
 | `wait` | `ms` | — | Wait N milliseconds |
@@ -150,6 +150,38 @@ pdf    = true
 Like `accessibility_snapshot`, always whole-page — `page.pdf()` is a page-level, Chromium-only
 API, not scoped to `selector`. Useful for print-formatted output or archiving a page's full
 content beyond what fits in a viewport screenshot.
+
+## Capture variants
+
+Set `variants` on a `capture` step to capture it once per variant — mobile + desktop, light +
+dark — instead of duplicating the whole flow per combination:
+
+```toml
+[[flows.steps]]
+action = "capture"
+name   = "dashboard"
+
+  [[flows.steps.variants]]
+  name = "mobile"
+  viewport_width  = 390
+  viewport_height = 844
+
+  [[flows.steps.variants]]
+  name = "desktop-dark"
+  viewport_width  = 1280
+  viewport_height = 720
+  color_scheme    = "dark"
+```
+
+Produces `dashboard-mobile.png` and `dashboard-desktop-dark.png` — `variants` replaces the
+single capture entirely, no unsuffixed `dashboard.png`. Each variant field is optional and falls
+back to the flow's own default; `accessibility_snapshot`/`pdf` on the same step apply per variant
+too. Viewport/color-scheme changes are restored to the flow's defaults immediately after the
+last variant, so later steps aren't left running under a variant's settings.
+
+Interaction with `record = true`: video frame size is fixed at context creation and can't change
+mid-recording (same constraint as [Video Recording](Video-Recording)) — a variant's viewport
+still applies to what's rendered, it just doesn't resize the video itself.
 
 ## Output format
 
