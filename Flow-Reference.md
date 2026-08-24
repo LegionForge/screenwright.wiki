@@ -40,7 +40,7 @@ See **[Video Recording](Video-Recording)**.
 | Action | Required fields | Optional fields | Notes |
 |--------|----------------|-----------------|-------|
 | `navigate` | `url` | `wait_until` (`load` default; `domcontentloaded`/`networkidle`/`commit`) | Relative URLs (starting `/`) are joined to `base_url`. Use `domcontentloaded` for apps with a persistent websocket/SSE connection (live dashboards, log viewers) — `networkidle` times out on them since the connection never idles. |
-| `capture` | `name` | `selector`, `accessibility_snapshot` (bool, default `false`) | Screenshot the full page, or a CSS-selected element. `accessibility_snapshot` also writes the *whole page's* accessibility tree to `{name}.aria.yaml` (always whole-page, not scoped to `selector`). See [Accessibility Snapshots](#accessibility-snapshots) below. |
+| `capture` | `name` | `selector`, `accessibility_snapshot` (bool, default `false`), `pdf` (bool, default `false`) | Screenshot the full page, or a CSS-selected element. `accessibility_snapshot` also writes the *whole page's* accessibility tree to `{name}.aria.yaml`; `pdf` also saves the *whole page* as `{name}.pdf`. Both always whole-page, not scoped to `selector`. See [Accessibility Snapshots](#accessibility-snapshots) and [PDF Export](#pdf-export) below. |
 | `fill` | `selector`, `value` | `secret` (bool, default `false`) | Fill an input field. `value` may be `${ENV_VAR}` to pull from the environment instead of a literal — required (not optional) when `secret = true`. See [Credentials in Login Flows](#credentials-in-login-flows) below. |
 | `click` | `selector` | — | Click an element |
 | `wait` | `ms` | — | Wait N milliseconds |
@@ -134,6 +134,22 @@ page/locator method Playwright doesn't expose on the element handle this step's 
 screenshot path uses. Free and exact (what assistive technology actually sees), versus a vision
 model's paid, approximate description of the same PNG — often more useful input for an *agent*
 consuming Screenwright's output than the screenshot itself.
+
+## PDF export
+
+Set `pdf = true` on a `capture` step to also save the page as a PDF (`{flow_name}/{name}.pdf`)
+alongside the PNG:
+
+```toml
+[[flows.steps]]
+action = "capture"
+name   = "invoice"
+pdf    = true
+```
+
+Like `accessibility_snapshot`, always whole-page — `page.pdf()` is a page-level, Chromium-only
+API, not scoped to `selector`. Useful for print-formatted output or archiving a page's full
+content beyond what fits in a viewport screenshot.
 
 ## Output format
 
