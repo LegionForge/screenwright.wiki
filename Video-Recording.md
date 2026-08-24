@@ -28,8 +28,10 @@ want part of a sequence recorded, split it into multiple flows.
 
 `record_mp4` shells out to `ffmpeg` (`brew install ffmpeg` on macOS) to transcode the `.webm` to
 H.264 `.mp4` after recording finishes — the same approach `shot-scraper`'s `--mp4` flag uses.
-Without ffmpeg on `PATH`, this raises a clear `FfmpegNotFoundError` rather than failing silently
-or shipping a half-converted file.
+Without ffmpeg on `PATH` (or if the conversion itself fails), this reports a clear
+`mp4 conversion failed: ...` message on the flow's result rather than shipping a half-converted
+file — the `.webm` and every screenshot the flow already captured are still written and returned,
+not lost.
 
 **`.webm` vs `.mp4`:** `.webm` alone is fine for GitHub READMEs and most embeds, and it's what
 Playwright gives you with zero extra dependency. Turn on `record_mp4` specifically when you need

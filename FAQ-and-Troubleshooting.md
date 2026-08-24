@@ -22,10 +22,12 @@ Small local vision models sometimes don't follow the structured-JSON prompt. Scr
 back to an empty description rather than crashing — set `structured_metadata = false`, or switch
 to a larger local model (`llava`, `qwen2-vl`).
 
-## `record_mp4` fails with `FfmpegNotFoundError`
+## `record_mp4` reports a conversion failure
 
 Install ffmpeg and make sure it's on `PATH` (`brew install ffmpeg` on macOS). Without it, drop
-`record_mp4` and keep `.webm` — fine for GitHub docs and most embeds.
+`record_mp4` and keep `.webm` — fine for GitHub docs and most embeds. This is reported as an
+error on the flow's result, not a crash — the `.webm` and every screenshot the flow already
+captured are still written.
 
 ## Which vision provider should I use?
 
