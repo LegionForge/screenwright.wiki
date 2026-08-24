@@ -38,13 +38,31 @@ See **[Video Recording](Video-Recording)**.
 |--------|----------------|-----------------|-------|
 | `navigate` | `url` | `wait_until` (`load` default; `domcontentloaded`/`networkidle`/`commit`) | Relative URLs (starting `/`) are joined to `base_url`. Use `domcontentloaded` for apps with a persistent websocket/SSE connection (live dashboards, log viewers) — `networkidle` times out on them since the connection never idles. |
 | `capture` | `name` | `selector` | Screenshot the full page, or a CSS-selected element |
-| `fill` | `selector`, `value` | — | Fill an input field |
+| `fill` | `selector`, `value` | `secret` (bool, default `false`) | Fill an input field. `value` may be `${ENV_VAR}` to pull from the environment instead of a literal — required (not optional) when `secret = true`. See [Credentials in Login Flows](#credentials-in-login-flows) below. |
 | `click` | `selector` | — | Click an element |
 | `wait` | `ms` | — | Wait N milliseconds |
 | `hover` | `selector` | — | Triggers `:hover` CSS / `mouseenter`/`mouseover` — capture right after to catch hover states, tooltips, CSS-driven dropdown menus |
 | `press` | `selector`, `key` | — | Press a keyboard key |
 | `check` | `selector` | `checked` (bool, default `true`) | Check or uncheck a checkbox/radio input |
 | `select` | `selector`, `value` | — | Choose an option in a native `<select>` by its `value` attribute |
+
+## Credentials in login flows
+
+Don't put a literal password/token in the TOML. Use `${ENV_VAR}` interpolation, and mark the
+step `secret = true` so Screenwright refuses to load the config if the value isn't an env-var
+reference:
+
+```toml
+[[flows.steps]]
+action = "fill"
+selector = "#password"
+value = "${DB_PASSWORD}"
+secret = true
+```
+
+`${ENV_VAR}` interpolation also works on non-secret `fill` steps for any dynamic value. Note this
+only controls what's typed into the page — it does not redact a subsequent `capture` step's
+screenshot of that field.
 
 ## Capturing interactive UI states
 
