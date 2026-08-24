@@ -41,7 +41,7 @@ flowchart TD
 | `vision.py` | `describe(image_path, cfg) -> ScreenshotMetadata`. Three private per-provider implementations (`_describe_anthropic`, `_describe_openai`, `_describe_ollama`) share prompt-building (`_build_prompt`) and response-parsing (`_parse_response`, which degrades gracefully to a raw-text description if the model doesn't return valid JSON). |
 | `output.py` | Turns `FlowResult`/`CaptureResult` objects into the on-disk docs structure: `{name}.json` sidecars, `{flow}/index.md`, root `README.md`. |
 | `cli.py` | Typer commands (`run`, `flows`) — orchestrates `load_config → run_flow → describe (if enabled) → write_flow_output`, one flow at a time, with a Rich progress display. |
-| `mcp_server.py` | FastMCP server exposing `capture_url`, `capture_element`, `run_flow_tool`, `list_flows`, `describe_screenshot` as MCP tools over stdio. Config resolution falls back to `SCREENWRIGHT_CONFIG` env var when a tool call doesn't pass `config_path`. |
+| `mcp_server.py` | FastMCP server exposing `capture_url`, `capture_element`, `run_flow_tool`, `list_flows`, `describe_flow`, `describe_screenshot` as MCP tools over stdio. Config resolution falls back to `SCREENWRIGHT_CONFIG` env var when a tool call doesn't pass `config_path`. |
 
 ## Data flow for one `capture` step
 
@@ -132,3 +132,61 @@ sequenceDiagram
   block's guard broadened from `context is not None and page is not None` to just
   `page is not None` so `page.close()` always runs — harmless when neither video nor HAR is
   active, required when either is.
+- **`--check` is an exact-byte diff living entirely in `cli.py`, not a perceptual-diff feature
+  in the capture engine.** `run_flow`/`capture.py` are unchanged; `_process_flow` hashes a flow's
+  output directory's PNGs (SHA256) before running it, then again after, and reports any filename
+  whose hash changed or is new. Hashing is skipped entirely when `--check` isn't passed (`before`
+  is `{}`, `changed` is always `[]`), so the common case pays no cost for a feature it doesn't
+  use. This intentionally pairs with (and depends on) the determinism work above — a page with
+  residual non-determinism will report false positives under `--check`; the fix is tightening
+  `animations`/`mask`, not adding pixel tolerance here.
+- **Navigation retries with backoff, mirroring `vision.py`'s existing retry pattern but async.**
+  `vision.py`'s `_with_retry` is synchronous (the vendor SDK clients it wraps are synchronous);
+  `page.goto()` is async, so `capture.py` gained its own `_goto_with_retry`/
+  `_is_transient_navigation_error` pair rather than sharing code across the sync/async divide.
+  Retries up to 2x with the same 1s/2s exponential backoff as vision, only on
+  `playwright.async_api.TimeoutError` or an `Error` whose message contains `net::ERR_` (DNS
+  hiccup, connection reset) — anything else (a 404, a malformed selector-bearing URL) is a real
+  error that retrying would just delay reporting. Applied to both `run_flow`'s per-step
+  `NavigateStep` handling and `capture_single_url`'s initial navigation.
+- **The mp4-conversion call was the one finalize-block step never brought under the
+  "never raise" contract.** `run_flow`'s browser/context setup and its per-step loop both catch
+  exceptions and report them via `FlowResult.error`, but `_convert_to_mp4(final_path)` (called
+  when `record_mp4 = true`) was still unguarded — a missing `ffmpeg` or a failed conversion
+  propagated straight out of `run_flow`, crashing the whole CLI run or MCP tool call rather than
+  reporting a partial result. Fixed by wrapping just that call in try/except and appending to
+  `result.error` — `result.video_path` and every capture already written stay intact.
+- **`capture_single_url` never had `run_flow`'s browser-close guarantee.** It called
+  `await browser.close()` as its literal last line instead of in try/finally, so any exception
+  from `new_page`, navigation, or the capture itself leaked the Chromium process. Real risk on
+  the MCP surface specifically: an agent plausibly retries `capture_url`/`capture_element` with a
+  different selector after a "Selector not found" error, leaking one more browser per failed
+  attempt. Fixed by wrapping the body in try/finally, matching `run_flow`'s existing pattern.
+- **The video/HAR finalize block's `page.close()`/`context.close()`/`.webm` rename could still
+  raise past the mp4-conversion fix.** That fix wrapped only `_convert_to_mp4`; a full disk, a
+  page that crashed mid-flow, or a Playwright internal error on close would still propagate out
+  of `run_flow` unhandled. Wrapped the whole block in an outer try/except that appends
+  `Failed to finalize video/HAR: ...` to `result.error`, finally completing the "never raise"
+  contract for every path through `run_flow`'s finalize logic.
+- **A partial flow's failure was invisible in the generated docs themselves.** Every fix above
+  ensures a mid-flow failure returns a `FlowResult` with `.error` set instead of raising, but
+  `output.py` never rendered that field — a partial run's `index.md`/root `README.md` looked
+  identical to a fully successful one. Fixed by adding a `⚠️ Flow stopped early: ...` banner
+  above a flow's capture table when `.error` is set, and a `✅`/`⚠️ Partial` Status column to the
+  root README's flow table.
+- **`ScreenwrightConfig` never rejected duplicate flow names.** Every flow's output path is
+  derived from its name, so two flows sharing a name silently wrote to the same directory —
+  worse, under `--concurrency > 1` both would record video/HAR to the same directory
+  concurrently, which can corrupt either file. Fixed with a `model_validator(mode="after")` on
+  `ScreenwrightConfig` that rejects (doesn't silently dedupe) any duplicate name. The same
+  failure mode existed one and two levels down too — `CaptureStep.variants` sharing a name, and
+  two `capture` steps in the same `Flow` sharing a name — closed with the same validator pattern
+  on `CaptureStep` and `Flow` respectively.
+- **A variant's `color_scheme` could leak into a later variant in the same step.** The capture
+  loop only called `page.emulate_media(color_scheme=...)` when a variant explicitly set
+  `color_scheme`; when unset, the call was skipped entirely rather than resolving to `"light"`
+  (the documented fallback). A `dark` variant followed by one that doesn't set `color_scheme`
+  rendered that later variant still in dark mode. The existing post-step restore only resets
+  state *after* the whole loop finishes, which doesn't help variant-to-variant leakage within
+  the same step. Fixed by always resolving `color_scheme` explicitly per variant, mirroring how
+  viewport width/height already resolve per-variant with a flow-default fallback.
