@@ -198,3 +198,11 @@ sequenceDiagram
   invoking `screenwright run` as a pre-flight check would see exit code 0 and pass the build
   even when a flow genuinely failed. Fixed by raising `typer.Exit(1)` whenever any flow failed,
   combined with (not replacing) the existing `--check`-diff exit condition.
+- **`run_flow_tool` had no path to populate `describe_flow`'s metadata at all.** Before this,
+  nothing on the MCP surface ever wrote a `.json` sidecar — `run_flow_tool` is pure capture, and
+  `describe_screenshot` (the only tool that calls a vision provider) never persists its result
+  to disk. Fixed by adding an opt-in `vision_describe: bool` param (default `false`) to
+  `run_flow_tool` that, when true, runs the config's vision provider on each capture and calls
+  `write_flow_output` afterward — the exact same capture-then-describe-then-write ordering
+  `cli.py`'s `run` command already uses. A per-capture `describe()` failure is swallowed
+  (matching `cli.py`'s own per-capture tolerance), not surfaced on `result.error`.
