@@ -18,12 +18,15 @@ things: `pipx install screenwright`, `playwright install chromium`, and an ffmpe
 
 ## Vision model (optional)
 
-Screenwright can auto-describe every screenshot. Pick one:
+Screenwright can auto-describe every screenshot. The base install has no vision provider SDK —
+pick one as an extra (calling `describe()` without the matching extra installed raises a clear
+`ImportError` telling you which one to add):
 
 ```bash
-export ANTHROPIC_API_KEY=...   # Claude Haiku (cloud)
-export OPENAI_API_KEY=...      # GPT-4o-mini (cloud)
-# or: ollama pull moondream    # fully local, no key
+pip install "screenwright[anthropic]"   # + export ANTHROPIC_API_KEY=...  (Claude Haiku, cloud)
+pip install "screenwright[openai]"      # + export OPENAI_API_KEY=...     (GPT-4o-mini, cloud)
+pip install "screenwright[ollama]"      # + ollama pull moondream          (fully local, no key)
+pip install "screenwright[vision]"      # all three
 ```
 
 See **[Vision Providers](Vision-Providers)** for the tradeoffs.

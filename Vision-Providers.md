@@ -3,9 +3,13 @@
 Screenwright's vision layer is fully optional and provider-swappable — `describe()` returns the
 same `ScreenshotMetadata` shape regardless of provider, so downstream output never changes.
 
+Each provider's SDK is a separate `pip` extra, not a hard dependency of the base package — see
+[Getting Started](Getting-Started#vision-model-optional).
+
 ## Claude Haiku (default — cloud)
 
 ```bash
+pip install "screenwright[anthropic]"
 export ANTHROPIC_API_KEY=your-api-key
 ```
 
@@ -21,6 +25,7 @@ Cost: ~$0.25/M input tokens — a fraction of a cent per screenshot.
 ## OpenAI (cloud)
 
 ```bash
+pip install "screenwright[openai]"
 export OPENAI_API_KEY=your-api-key
 ```
 
@@ -37,6 +42,7 @@ on OpenAI.
 ## Moondream2 (local — no API key)
 
 ```bash
+pip install "screenwright[ollama]"
 # Install Ollama: https://ollama.com
 ollama pull moondream
 ```
