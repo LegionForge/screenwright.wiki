@@ -1,0 +1,96 @@
+# Flow Reference
+
+## `[screenwright]` section
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| `output_dir` | string | `"docs/screenshots"` | Where to write PNGs and markdown |
+| `base_url` | string | `""` | Base URL prepended to relative paths in `navigate` steps |
+| `vision_describe` | bool | `true` | Whether to call the vision model at all |
+
+## `[vision]` section
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| `provider` | string | `"anthropic"` | `"anthropic"`, `"openai"`, or `"ollama"` |
+| `model` | string | `"claude-haiku-4-5"` | For OpenAI: `"gpt-4o-mini"`. For Ollama: `"moondream"`, `"llava"`, `"qwen2-vl"` |
+| `structured_metadata` | bool | `true` | Return JSON metadata alongside plain description |
+| `prompt` | string | *(built-in)* | Override the describe prompt sent to the vision model |
+
+See **[Vision Providers](Vision-Providers)** for setup per provider.
+
+## Flow-level fields
+
+Set on `[[flows]]`, not on individual steps:
+
+| Key | Type | Default | Description |
+|-----|------|---------|-------------|
+| `name` | string | required | Flow name — becomes the output subdirectory |
+| `record` | bool | `false` | Record the whole flow as `.webm` video |
+| `record_width` / `record_height` | int | `1280` / `720` | Video dimensions |
+| `record_mp4` | bool | `false` | Also transcode to `.mp4` via `ffmpeg` |
+
+See **[Video Recording](Video-Recording)**.
+
+## Step types
+
+| Action | Required fields | Optional fields | Notes |
+|--------|----------------|-----------------|-------|
+| `navigate` | `url` | `wait_until` (`load` default; `domcontentloaded`/`networkidle`/`commit`) | Relative URLs (starting `/`) are joined to `base_url`. Use `domcontentloaded` for apps with a persistent websocket/SSE connection (live dashboards, log viewers) — `networkidle` times out on them since the connection never idles. |
+| `capture` | `name` | `selector` | Screenshot the full page, or a CSS-selected element |
+| `fill` | `selector`, `value` | — | Fill an input field |
+| `click` | `selector` | — | Click an element |
+| `wait` | `ms` | — | Wait N milliseconds |
+| `hover` | `selector` | — | Triggers `:hover` CSS / `mouseenter`/`mouseover` — capture right after to catch hover states, tooltips, CSS-driven dropdown menus |
+| `press` | `selector`, `key` | — | Press a keyboard key |
+| `check` | `selector` | `checked` (bool, default `true`) | Check or uncheck a checkbox/radio input |
+| `select` | `selector`, `value` | — | Choose an option in a native `<select>` by its `value` attribute |
+
+## Capturing interactive UI states
+
+`hover`, `check`, and `select` exist to capture non-default UI states for docs — a hovered
+button/tooltip, a checked checkbox, a selected dropdown option — by driving the real DOM state
+and following with a `capture` step:
+
+```toml
+[[flows.steps]]
+action = "hover"
+selector = "#nav-menu-trigger"
+
+[[flows.steps]]
+action = "capture"
+name = "menu-hover-state"
+```
+
+**Hard limitation (universal, not Screenwright-specific):** an open native OS `<select>`
+dropdown popup can't be screenshotted by any automation tool — Playwright, Puppeteer, Selenium,
+or a live browser-extension controller — because the OS compositor draws it, not the page DOM.
+`select` sets the resulting value/state, not the open-popup moment. Custom DOM-based comboboxes
+(React-select, MUI Select, Radix, Headless UI) don't have this problem — `click` + `capture`
+works fine on those.
+
+## Output format
+
+```
+docs/screenshots/
+  {flow_name}/
+    {capture_name}.png
+    {capture_name}.json     # structured metadata, when structured_metadata = true
+    {flow_name}.webm        # when record = true
+    {flow_name}.mp4         # when record_mp4 = true
+    index.md
+  README.md                 # index of all flows
+```
+
+`{capture_name}.json` shape:
+
+```json
+{
+  "description": "Login form with email and password fields",
+  "components": ["form", "input", "button"],
+  "state": "empty",
+  "title": "Sign In",
+  "errors_visible": false,
+  "accessibility_notes": "Password field lacks a visible label"
+}
+```

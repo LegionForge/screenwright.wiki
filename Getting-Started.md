@@ -1,0 +1,75 @@
+# Getting Started
+
+## Install
+
+```bash
+pip install screenwright
+playwright install chromium
+```
+
+Or use the bundled scripts for an isolated (pipx-based) install/uninstall/upgrade:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/LegionForge/screenwright/main/scripts/install.sh | bash
+```
+
+(Read the script first if you're wary of curl-pipe-bash — it's short and does exactly three
+things: `pipx install screenwright`, `playwright install chromium`, and an ffmpeg PATH check.)
+
+## Vision model (optional)
+
+Screenwright can auto-describe every screenshot. Pick one:
+
+```bash
+export ANTHROPIC_API_KEY=...   # Claude Haiku (cloud)
+export OPENAI_API_KEY=...      # GPT-4o-mini (cloud)
+# or: ollama pull moondream    # fully local, no key
+```
+
+See **[Vision Providers](Vision-Providers)** for the tradeoffs.
+
+## Your first flow
+
+Create `basic.toml`:
+
+```toml
+[screenwright]
+output_dir = "docs/screenshots"
+base_url   = "https://example.com"
+
+[[flows]]
+name = "homepage"
+
+  [[flows.steps]]
+  action = "navigate"
+  url    = "/"
+
+  [[flows.steps]]
+  action = "capture"
+  name   = "homepage-full"
+```
+
+```bash
+screenwright run basic.toml
+```
+
+Output lands in `docs/screenshots/homepage/` — a PNG, a JSON metadata sidecar (if vision is
+enabled), and an `index.md`, plus a root `README.md` indexing every flow.
+
+## CLI vs MCP
+
+- **CLI** (`screenwright run/flows`) — for scripted, repeatable capture: CI, a Makefile target,
+  a pre-release doc-refresh step. Deterministic, no agent/LLM involved at run time.
+- **MCP server** (`screenwright-mcp`) — for an AI agent (Claude Code, Codex CLI, VS Code, etc.)
+  to drive capture interactively mid-session, or to author/execute flows on your behalf. See
+  **[MCP Client Setup](MCP-Client-Setup)**.
+
+Common pattern: explore a new capture with an agent driving the MCP server interactively, then
+once you like what it captured, write it down as a TOML flow so it's cheap and deterministic
+from then on.
+
+## Next
+
+- **[Flow Reference](Flow-Reference)** for every step type (including `check`/`select` for
+  checkbox/dropdown states, and `record`/`record_mp4` for video)
+- **[Architecture](Architecture)** if you want to understand or extend the codebase
