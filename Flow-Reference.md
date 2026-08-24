@@ -40,7 +40,7 @@ See **[Video Recording](Video-Recording)**.
 | Action | Required fields | Optional fields | Notes |
 |--------|----------------|-----------------|-------|
 | `navigate` | `url` | `wait_until` (`load` default; `domcontentloaded`/`networkidle`/`commit`) | Relative URLs (starting `/`) are joined to `base_url`. Use `domcontentloaded` for apps with a persistent websocket/SSE connection (live dashboards, log viewers) — `networkidle` times out on them since the connection never idles. |
-| `capture` | `name` | `selector`, `accessibility_snapshot` (bool, default `false`), `pdf` (bool, default `false`), `variants` (list, default `[]`) | Screenshot the full page, or a CSS-selected element. `accessibility_snapshot` also writes the *whole page's* accessibility tree to `{name}.aria.yaml`; `pdf` also saves the *whole page* as `{name}.pdf`. Both always whole-page, not scoped to `selector`. `variants` captures this step once per viewport/color-scheme combination instead of once. See [Accessibility Snapshots](#accessibility-snapshots), [PDF Export](#pdf-export), and [Capture Variants](#capture-variants) below. |
+| `capture` | `name` | `selector`, `accessibility_snapshot` (bool), `pdf` (bool), `variants` (list), `animations` (`"disabled"`/`"allow"`), `mask` (list of selectors), `mask_color` (string) | Screenshot the full page, or a CSS-selected element. `accessibility_snapshot`/`pdf` write `{name}.aria.yaml`/`{name}.pdf` (whole-page, not scoped to `selector`). `variants` captures once per viewport/color-scheme combination. `animations`/`mask`/`mask_color` control determinism. See [Accessibility Snapshots](#accessibility-snapshots), [PDF Export](#pdf-export), [Capture Variants](#capture-variants), and [Deterministic Captures](#deterministic-captures) below. |
 | `fill` | `selector`, `value` | `secret` (bool, default `false`) | Fill an input field. `value` may be `${ENV_VAR}` to pull from the environment instead of a literal — required (not optional) when `secret = true`. See [Credentials in Login Flows](#credentials-in-login-flows) below. |
 | `click` | `selector` | — | Click an element |
 | `wait` | `ms` | — | Wait N milliseconds |
@@ -182,6 +182,29 @@ last variant, so later steps aren't left running under a variant's settings.
 Interaction with `record = true`: video frame size is fixed at context creation and can't change
 mid-recording (same constraint as [Video Recording](Video-Recording)) — a variant's viewport
 still applies to what's rendered, it just doesn't resize the video itself.
+
+## Deterministic captures
+
+Two `capture` step options cut screenshot noise that has nothing to do with what you're actually
+documenting:
+
+```toml
+[[flows.steps]]
+action = "capture"
+name   = "dashboard"
+mask   = ["#live-clock", ".user-avatar"]
+```
+
+**`animations`** (default `"disabled"`) freezes CSS animations/transitions for the screenshot —
+Screenwright defaults this to `"disabled"`, a deliberate departure from Playwright's own default
+of `"allow"`, since a random mid-animation frame is rarely what you want captured and is the
+single biggest source of unnecessary diffs between otherwise-identical runs. Set `"allow"` when
+the animation itself is what's being documented.
+
+**`mask`** (default `[]`) fills matched elements with a solid color (`mask_color`, default
+Playwright's own bright pink) before capturing — for real content that isn't the point: a live
+clock, a per-session avatar, an email address. Unlike `selector`, a `mask` selector matching
+nothing is a silent no-op, not a flow failure.
 
 ## Output format
 
