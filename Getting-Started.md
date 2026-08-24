@@ -80,6 +80,10 @@ options — `--check` has no pixel tolerance, so fix residual page non-determini
 than expecting it here. A first run with no prior output reports every capture as changed; that's
 expected, not an error.
 
+`run` also exits `1` if any flow stops mid-way (a bad selector, a navigation failure that didn't
+clear on retry, etc.) — captures from before the failure are still written, but the exit code
+reflects that something went wrong, which is what a CI pre-flight check actually gates on.
+
 Check a config for errors without running it (no browser launched, works offline):
 
 ```bash

@@ -190,3 +190,11 @@ sequenceDiagram
   state *after* the whole loop finishes, which doesn't help variant-to-variant leakage within
   the same step. Fixed by always resolving `color_scheme` explicitly per variant, mirroring how
   viewport width/height already resolve per-variant with a flow-default fallback.
+- **`screenwright run` never exited non-zero for a failed flow — the one gap that mattered most
+  for the CI pre-flight use case the README markets.** Every crash-fix above routes a mid-flow
+  failure through `FlowResult.error` instead of raising, and `run` already printed a
+  `"stopped early"` warning for it — but nothing ever called `raise typer.Exit(1)` for that
+  case, only for `--concurrency < 1` and (separately) `--check` finding a diff. A CI pipeline
+  invoking `screenwright run` as a pre-flight check would see exit code 0 and pass the build
+  even when a flow genuinely failed. Fixed by raising `typer.Exit(1)` whenever any flow failed,
+  combined with (not replacing) the existing `--check`-diff exit condition.
