@@ -206,3 +206,16 @@ sequenceDiagram
   `write_flow_output` afterward — the exact same capture-then-describe-then-write ordering
   `cli.py`'s `run` command already uses. A per-capture `describe()` failure is swallowed
   (matching `cli.py`'s own per-capture tolerance), not surfaced on `result.error`.
+- **`write_flow_output`/`write_root_readme` weren't guarded either.** Both `cli.py`'s
+  `_process_flow` and `run_flow_tool`'s `vision_describe=true` path call `write_flow_output`
+  after capturing; neither wrapped it, so a disk-full or permission-denied failure there would
+  crash the whole call and discard every already-captured screenshot. Fixed by wrapping both
+  call sites and appending to `result.error`, and wrapping `cli.py`'s outer `write_root_readme`
+  call with a clean error message + exit instead of a raw traceback.
+- **`capture_url`/`capture_element` never wired through `capture_single_url`'s own
+  configurability.** `capture_single_url` has long supported `wait_until`/`timeout_ms`/
+  `viewport_width`/`viewport_height`/`animations`, but the two MCP tool wrappers called it with
+  only three positional args, always falling back to hardcoded defaults regardless of what an
+  agent needed. Fixed by adding the same five params to both tool signatures, typed as
+  `Literal`s (matching the discoverability lesson from typing `describe_screenshot`'s
+  `provider`) rather than bare `str`, and passing them straight through.
