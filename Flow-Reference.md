@@ -32,6 +32,7 @@ Set on `[[flows]]`, not on individual steps:
 | `record_width` / `record_height` | int | `1280` / `720` | Video dimensions |
 | `record_mp4` | bool | `false` | Also transcode to `.mp4` via `ffmpeg` |
 | `storage_state` | string | `null` | Path to a Playwright `storage_state` JSON file (cookies + localStorage) — load an already-authenticated session instead of scripting a login. See [Credentials in login flows](#credentials-in-login-flows) below. |
+| `har` | bool | `false` | Record the flow's network traffic to `{flow_name}.har`. See [Network Capture](#network-capture) below. |
 
 See **[Video Recording](Video-Recording)**.
 
@@ -86,6 +87,21 @@ Generate the file once, outside Screenwright: `playwright codegen
 --save-storage=auth/admin-session.json https://your-app.example.com`, log in manually, close the
 window. Treat that file as a credential — a live, replayable session, not just a password. Keep
 it out of version control and rotate it if the session expires or is revoked.
+
+## Network capture
+
+Set `har = true` on a flow to record its network traffic to `{flow_name}.har`:
+
+```toml
+[[flows]]
+name = "checkout"
+har  = true
+```
+
+Useful for debugging why a capture rendered blank or wrong — a failed API call, a slow resource,
+a redirect loop — without reproducing interactively; open the `.har` in Chrome DevTools' Network
+tab or any HAR viewer. Flow-scoped like `record`, for the same reason: it only flushes on
+page/context close, so it can't toggle mid-flow. Composes fine with `record = true`.
 
 ## Capturing interactive UI states
 
