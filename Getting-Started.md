@@ -59,10 +59,20 @@ screenwright run basic.toml
 Output lands in `docs/screenshots/homepage/` — a PNG, a JSON metadata sidecar (if vision is
 enabled), and an `index.md`, plus a root `README.md` indexing every flow.
 
+Check a config for errors without running it (no browser launched, works offline):
+
+```bash
+screenwright validate flow.toml
+```
+
+Catches TOML syntax errors and schema violations (bad step fields, path-traversal names,
+`secret = true` without an `${ENV_VAR}` value) in under a second — `run` and `flows` report the
+same kind of clean error too, rather than a raw Python traceback, if a config is invalid.
+
 ## CLI vs MCP
 
-- **CLI** (`screenwright run/flows`) — for scripted, repeatable capture: CI, a Makefile target,
-  a pre-release doc-refresh step. Deterministic, no agent/LLM involved at run time.
+- **CLI** (`screenwright run/flows/validate`) — for scripted, repeatable capture: CI, a Makefile
+  target, a pre-release doc-refresh step. Deterministic, no agent/LLM involved at run time.
 - **MCP server** (`screenwright-mcp`) — for an AI agent (Claude Code, Codex CLI, VS Code, etc.)
   to drive capture interactively mid-session, or to author/execute flows on your behalf. See
   **[MCP Client Setup](MCP-Client-Setup)**.
