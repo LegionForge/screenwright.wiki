@@ -191,9 +191,11 @@ name   = "dashboard"
 
 Produces `dashboard-mobile.png` and `dashboard-desktop-dark.png` — `variants` replaces the
 single capture entirely, no unsuffixed `dashboard.png`. Each variant field is optional and falls
-back to the flow's own default; `accessibility_snapshot`/`pdf` on the same step apply per variant
-too. Viewport/color-scheme changes are restored to the flow's defaults immediately after the
-last variant, so later steps aren't left running under a variant's settings.
+back to the flow's own default; this fallback applies fresh to each variant, not just once at
+the end of the step, so a `dark` variant followed by one that doesn't set `color_scheme` renders
+`"light"`, not a leftover `"dark"`. `accessibility_snapshot`/`pdf` on the same step apply per
+variant too. Viewport/color-scheme changes are restored to the flow's defaults immediately after
+the last variant, so later steps aren't left running under a variant's settings.
 
 Interaction with `record = true`: video frame size is fixed at context creation and can't change
 mid-recording (same constraint as [Video Recording](Video-Recording)) — a variant's viewport
