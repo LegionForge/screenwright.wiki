@@ -31,6 +31,7 @@ Set on `[[flows]]`, not on individual steps:
 | `record` | bool | `false` | Record the whole flow as `.webm` video |
 | `record_width` / `record_height` | int | `1280` / `720` | Video dimensions |
 | `record_mp4` | bool | `false` | Also transcode to `.mp4` via `ffmpeg` |
+| `storage_state` | string | `null` | Path to a Playwright `storage_state` JSON file (cookies + localStorage) — load an already-authenticated session instead of scripting a login. See [Credentials in login flows](#credentials-in-login-flows) below. |
 
 See **[Video Recording](Video-Recording)**.
 
@@ -65,6 +66,26 @@ secret = true
 `${ENV_VAR}` interpolation also works on non-secret `fill` steps for any dynamic value. Note this
 only controls what's typed into the page — it does not redact a subsequent `capture` step's
 screenshot of that field.
+
+### Skipping login entirely with `storage_state`
+
+For internal apps where re-running a login every capture is slow or fragile (2FA, CAPTCHAs, rate
+limits), load an already-authenticated session instead of scripting the login:
+
+```toml
+[[flows]]
+name = "admin-dashboard"
+storage_state = "auth/admin-session.json"
+
+  [[flows.steps]]
+  action = "navigate"
+  url = "/admin"   # already logged in
+```
+
+Generate the file once, outside Screenwright: `playwright codegen
+--save-storage=auth/admin-session.json https://your-app.example.com`, log in manually, close the
+window. Treat that file as a credential — a live, replayable session, not just a password. Keep
+it out of version control and rotate it if the session expires or is revoked.
 
 ## Capturing interactive UI states
 
