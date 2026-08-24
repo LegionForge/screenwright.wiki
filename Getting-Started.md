@@ -59,6 +59,15 @@ screenwright run basic.toml
 Output lands in `docs/screenshots/homepage/` — a PNG, a JSON metadata sidecar (if vision is
 enabled), and an `index.md`, plus a root `README.md` indexing every flow.
 
+Run multiple flows concurrently instead of one at a time (default `--concurrency 1` is today's
+sequential behavior — opt in explicitly):
+
+```bash
+screenwright run flow.toml --concurrency 4
+```
+
+Each flow launches its own browser, so raise this cautiously.
+
 Check a config for errors without running it (no browser launched, works offline):
 
 ```bash
