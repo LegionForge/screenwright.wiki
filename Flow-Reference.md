@@ -40,7 +40,7 @@ See **[Video Recording](Video-Recording)**.
 | Action | Required fields | Optional fields | Notes |
 |--------|----------------|-----------------|-------|
 | `navigate` | `url` | `wait_until` (`load` default; `domcontentloaded`/`networkidle`/`commit`) | Relative URLs (starting `/`) are joined to `base_url`. Use `domcontentloaded` for apps with a persistent websocket/SSE connection (live dashboards, log viewers) — `networkidle` times out on them since the connection never idles. |
-| `capture` | `name` | `selector` | Screenshot the full page, or a CSS-selected element |
+| `capture` | `name` | `selector`, `accessibility_snapshot` (bool, default `false`) | Screenshot the full page, or a CSS-selected element. `accessibility_snapshot` also writes the *whole page's* accessibility tree to `{name}.aria.yaml` (always whole-page, not scoped to `selector`). See [Accessibility Snapshots](#accessibility-snapshots) below. |
 | `fill` | `selector`, `value` | `secret` (bool, default `false`) | Fill an input field. `value` may be `${ENV_VAR}` to pull from the environment instead of a literal — required (not optional) when `secret = true`. See [Credentials in Login Flows](#credentials-in-login-flows) below. |
 | `click` | `selector` | — | Click an element |
 | `wait` | `ms` | — | Wait N milliseconds |
@@ -109,6 +109,31 @@ or a live browser-extension controller — because the OS compositor draws it, n
 `select` sets the resulting value/state, not the open-popup moment. Custom DOM-based comboboxes
 (React-select, MUI Select, Radix, Headless UI) don't have this problem — `click` + `capture`
 works fine on those.
+
+## Accessibility snapshots
+
+Set `accessibility_snapshot = true` on a `capture` step to also write the page's accessibility
+tree (Playwright's `aria_snapshot()`) alongside the PNG:
+
+```toml
+[[flows.steps]]
+action = "capture"
+name   = "dashboard"
+accessibility_snapshot = true
+```
+
+Produces `{flow_name}/dashboard.aria.yaml`:
+
+```yaml
+- heading "Dashboard" [level=1]
+- button "New project"
+```
+
+Always whole-page, not scoped to a `selector` on the same step — `aria_snapshot()` is a
+page/locator method Playwright doesn't expose on the element handle this step's selector-scoped
+screenshot path uses. Free and exact (what assistive technology actually sees), versus a vision
+model's paid, approximate description of the same PNG — often more useful input for an *agent*
+consuming Screenwright's output than the screenshot itself.
 
 ## Output format
 
