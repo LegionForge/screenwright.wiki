@@ -26,6 +26,8 @@ Set on `[[flows]]`, not on individual steps:
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
 | `name` | string | required | Flow name — becomes the output subdirectory |
+| `viewport_width` / `viewport_height` | int | `1280` / `720` | Browser viewport size for every step in this flow |
+| `timeout_ms` | int | `30000` | Default timeout for navigation and actions — a step that exceeds it fails with a clear "Timeout" error via the normal per-step error handling, rather than hanging |
 | `record` | bool | `false` | Record the whole flow as `.webm` video |
 | `record_width` / `record_height` | int | `1280` / `720` | Video dimensions |
 | `record_mp4` | bool | `false` | Also transcode to `.mp4` via `ffmpeg` |
