@@ -46,11 +46,16 @@ restart or reconnect the client — new servers aren't picked up mid-session.
 ## How is this different from `shot-scraper`?
 
 [`shot-scraper`](https://github.com/simonw/shot-scraper) is a more mature, lower-level Playwright
-CLI (screenshots, `.webm`/`.mp4` video, PDF, HAR, accessibility-tree export) but has no MCP
-server and no vision-model integration. Screenwright intentionally doesn't chase feature parity
-on raw capture breadth — its differentiator is being MCP-native (any agent can drive it as a
-tool) plus the vision-description layer that produces docs-ready structured metadata. If you
-need HAR/PDF/accessibility-tree capture specifically, shot-scraper is the better fit for that.
+CLI with no MCP server and no vision-model integration. Screenwright now covers the same core
+capture surface — screenshots, `.webm`/`.mp4` video, PDF export, HAR capture, and accessibility-
+tree export are all built in — so that's no longer a reason to reach for shot-scraper instead.
+The differentiator is being MCP-native (any agent can drive Screenwright as a tool, with
+structured partial results instead of raised exceptions) plus the vision-description layer that
+turns a screenshot into docs-ready structured metadata (description, components, state, a11y
+notes) — shot-scraper has neither. Screenwright still intentionally doesn't chase shot-scraper's
+raw-capture breadth for its own sake (e.g. batch-capturing a CSV of arbitrary URLs, PDF-from-HTML
+without a URL); if your use case is closer to "large-scale raw screenshot capture" than
+"documentation pipeline," shot-scraper may still be the better fit.
 
 ## Something else / found a bug
 
