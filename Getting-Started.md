@@ -87,8 +87,9 @@ screenwright validate flow.toml
 ```
 
 Catches TOML syntax errors and schema violations (bad step fields, path-traversal names,
-`secret = true` without an `${ENV_VAR}` value) in under a second — `run` and `flows` report the
-same kind of clean error too, rather than a raw Python traceback, if a config is invalid.
+duplicate flow names, `secret = true` without an `${ENV_VAR}` value) in under a second — `run`
+and `flows` report the same kind of clean error too, rather than a raw Python traceback, if a
+config is invalid.
 
 ## CLI vs MCP
 
