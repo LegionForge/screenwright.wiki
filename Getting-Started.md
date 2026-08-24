@@ -68,6 +68,18 @@ screenwright run flow.toml --concurrency 4
 
 Each flow launches its own browser, so raise this cautiously.
 
+Fail the run (exit 1) if any screenshot's bytes changed since the last run in the same output
+directory — an exact SHA256 diff, useful as a CI gate:
+
+```bash
+screenwright run flow.toml --check
+```
+
+Pairs with the `animations`/`mask` [deterministic-capture](Flow-Reference#deterministic-captures)
+options — `--check` has no pixel tolerance, so fix residual page non-determinism there rather
+than expecting it here. A first run with no prior output reports every capture as changed; that's
+expected, not an error.
+
 Check a config for errors without running it (no browser launched, works offline):
 
 ```bash
