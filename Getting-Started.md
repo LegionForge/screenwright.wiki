@@ -96,6 +96,12 @@ second — `run`
 and `flows` report the same kind of clean error too, rather than a raw Python traceback, if a
 config is invalid.
 
+Check the installed version:
+
+```bash
+screenwright --version
+```
+
 ## CLI vs MCP
 
 - **CLI** (`screenwright run/flows/validate`) — for scripted, repeatable capture: CI, a Makefile
