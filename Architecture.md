@@ -251,3 +251,12 @@ sequenceDiagram
   timeout=300s)` and, on timeout, killing and reaping the process before raising a clear error —
   caught by the existing try/except that already turns a conversion failure into `result.error`
   rather than an unhandled exception.
+- **`_DEFAULT_OUTPUT` (the fallback when no `output_dir` is given) was created with normal
+  `mkdir()` permissions in the shared system temp directory.** It's a fixed, predictable path
+  (`/tmp/screenwright-output`) any local user can see — left at default permissions, captured
+  screenshots (potentially showing sensitive UI) were readable by every other local user on a
+  shared machine, and a symlink pre-planted at that exact path could redirect writes somewhere
+  unintended. Fixed by `_ensure_private_default_output_dir()`, called only when the resolved
+  output root is `_DEFAULT_OUTPUT` itself (an explicit `output_dir` the caller chose is left
+  untouched): refuses to proceed if the path is a symlink, then creates/`chmod`s it to `0700`.
+  Applied at all three MCP write paths (`capture_url`, `capture_element`, `run_flow_tool`).
