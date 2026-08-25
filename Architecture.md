@@ -275,3 +275,11 @@ sequenceDiagram
   yet succeeds outright, no window to race) and only inspect what's already present on
   `FileExistsError` via `os.lstat` (which never follows symlinks), closing the race instead of
   just narrowing it.
+- **`WaitStep.ms` had no upper bound — the last remaining truly-unbounded-hang vector in flow
+  execution.** It's a raw `asyncio.sleep()`, unlike `timeout_ms` elsewhere (a ceiling only
+  waited out if something actually hangs) — a `wait` step always sleeps its full duration
+  deterministically. The realistic trigger is a seconds-vs-milliseconds units-confusion typo
+  (`ms = 60000000` meaning "one minute"), tying up a browser for hours with no way to
+  distinguish it from a legitimate long capture. Bounded to 5 minutes
+  (`ms: int = Field(ge=0, le=300_000)`), caught at config-validation time the same place
+  duplicate-name/`secret`-without-`${ENV_VAR}` mistakes already are.

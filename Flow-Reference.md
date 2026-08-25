@@ -44,7 +44,7 @@ See **[Video Recording](Video-Recording)**.
 | `capture` | `name` | `selector`, `accessibility_snapshot` (bool), `pdf` (bool), `variants` (list), `animations` (`"disabled"`/`"allow"`), `mask` (list of selectors), `mask_color` (string) | Screenshot the full page, or a CSS-selected element. `accessibility_snapshot`/`pdf` write `{name}.aria.yaml`/`{name}.pdf` (whole-page, not scoped to `selector`). `variants` captures once per viewport/color-scheme combination. `animations`/`mask`/`mask_color` control determinism. See [Accessibility Snapshots](#accessibility-snapshots), [PDF Export](#pdf-export), [Capture Variants](#capture-variants), and [Deterministic Captures](#deterministic-captures) below. |
 | `fill` | `selector`, `value` | `secret` (bool, default `false`) | Fill an input field. `value` may be `${ENV_VAR}` to pull from the environment instead of a literal — required (not optional) when `secret = true`. See [Credentials in Login Flows](#credentials-in-login-flows) below. |
 | `click` | `selector` | — | Click an element |
-| `wait` | `ms` | — | Wait N milliseconds |
+| `wait` | `ms` | — | Wait N milliseconds (max 300000 / 5 minutes — a raw sleep, not a ceiling like `timeout_ms`, so it's bounded to catch a seconds-vs-milliseconds typo rather than hanging the flow for hours) |
 | `hover` | `selector` | — | Triggers `:hover` CSS / `mouseenter`/`mouseover` — capture right after to catch hover states, tooltips, CSS-driven dropdown menus |
 | `press` | `selector`, `key` | — | Press a keyboard key |
 | `check` | `selector` | `checked` (bool, default `true`) | Check or uncheck a checkbox/radio input |
