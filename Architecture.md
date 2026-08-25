@@ -225,3 +225,13 @@ sequenceDiagram
   agent needed. Fixed by adding an opt-in `prompt: Optional[str] = None` param, only forwarded
   into the `VisionConfig(...)` call when given — passing `prompt=None` explicitly would instead
   fail validation, since the field is typed `str`, not `str | None`.
+- **`describe_screenshot` would read and forward the contents of any file on disk, not just
+  PNGs, to a third-party vision API.** `screenshot_path` is an absolute path an MCP client
+  passes in, and on this surface an agent's next tool call can be shaped by untrusted page
+  content it just captured — the same threat model `validate_safe_name` already takes
+  seriously for flow/capture names. Nothing stopped `describe_screenshot("/Users/x/.env")` or a
+  renamed secrets file: the tool base64-encodes the whole file and ships it to Anthropic/
+  OpenAI/Ollama regardless of content, a real exfiltration primitive if an agent is manipulated
+  via a prompt-injection payload on a captured page. An extension check alone would be trivial
+  to defeat by renaming the file. Fixed by checking the file's first 8 bytes against the real
+  PNG magic number before any base64-encoding or provider call happens.
