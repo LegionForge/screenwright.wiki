@@ -243,3 +243,11 @@ sequenceDiagram
   Fixed by adding `mask`/`mask_color` to `capture_single_url` and both MCP tool signatures,
   passed straight through exactly as `CaptureStep` already does — proven with a real behavioral
   test (masked vs. unmasked capture of the same page produce different bytes).
+- **`_convert_to_mp4`'s ffmpeg subprocess had no timeout.** `proc.communicate()` was awaited
+  directly — a hung/runaway ffmpeg process (a malformed `.webm`, a pathological codec edge case)
+  would block the whole `run_flow`/`run_flow_tool` call forever and leak the subprocess, the
+  same class of failure the browser-close `finally` blocks elsewhere already guard against, just
+  for a different resource. Fixed by wrapping `communicate()` in `asyncio.wait_for(...,
+  timeout=300s)` and, on timeout, killing and reaping the process before raising a clear error —
+  caught by the existing try/except that already turns a conversion failure into `result.error`
+  rather than an unhandled exception.
