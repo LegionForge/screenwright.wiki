@@ -267,3 +267,11 @@ sequenceDiagram
   output root is `_DEFAULT_OUTPUT` itself (an explicit `output_dir` the caller chose is left
   untouched): refuses to proceed if the path is a symlink, then creates/`chmod`s it to `0700`.
   Applied at all three MCP write paths (`capture_url`, `capture_element`, `run_flow_tool`).
+  **Hardened again the same day:** the first version checked `path.is_symlink()` before calling
+  `path.mkdir(exist_ok=True)` — a check-then-create race, since `Path.mkdir`'s `exist_ok`
+  handling follows symlinks when deciding whether the target "is a directory," so a symlink
+  planted in the gap between the check and the `mkdir()` call would be silently written through
+  rather than rejected. Rewritten to attempt `os.mkdir()` first (atomic — nothing exists there
+  yet succeeds outright, no window to race) and only inspect what's already present on
+  `FileExistsError` via `os.lstat` (which never follows symlinks), closing the race instead of
+  just narrowing it.
