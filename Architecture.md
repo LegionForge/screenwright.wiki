@@ -235,3 +235,11 @@ sequenceDiagram
   via a prompt-injection payload on a captured page. An extension check alone would be trivial
   to defeat by renaming the file. Fixed by checking the file's first 8 bytes against the real
   PNG magic number before any base64-encoding or provider call happens.
+- **`capture_single_url` (the one-shot path behind `capture_url`/`capture_element`) never
+  exposed `mask`/`mask_color`, even though `_capture_page_or_element` — the helper it already
+  calls — has supported both since the deterministic-capture work.** `CaptureStep`-based flows
+  could mask a live clock or an avatar; the MCP one-shot tools had no equivalent, since the
+  params never got threaded through when `mask` was added (`capture_single_url` predates it).
+  Fixed by adding `mask`/`mask_color` to `capture_single_url` and both MCP tool signatures,
+  passed straight through exactly as `CaptureStep` already does — proven with a real behavioral
+  test (masked vs. unmasked capture of the same page produce different bytes).
