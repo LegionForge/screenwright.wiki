@@ -31,7 +31,10 @@ H.264 `.mp4` after recording finishes — the same approach `shot-scraper`'s `--
 Without ffmpeg on `PATH` (or if the conversion itself fails), this reports a clear
 `mp4 conversion failed: ...` message on the flow's result rather than shipping a half-converted
 file — the `.webm` and every screenshot the flow already captured are still written and returned,
-not lost.
+not lost. The conversion is also bounded to 5 minutes — a hung/runaway ffmpeg process (a
+malformed `.webm`, a pathological codec edge case) is killed rather than left running, reported
+as `... timed out after 300.0s and was killed`. In the ordinary case this never matters; it only
+shows up as a real limit if a single recording is unusually long or large.
 
 **`.webm` vs `.mp4`:** `.webm` alone is fine for GitHub READMEs and most embeds, and it's what
 Playwright gives you with zero extra dependency. Turn on `record_mp4` specifically when you need
