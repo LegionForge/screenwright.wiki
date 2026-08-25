@@ -229,7 +229,7 @@ sequenceDiagram
   PNGs, to a third-party vision API.** `screenshot_path` is an absolute path an MCP client
   passes in, and on this surface an agent's next tool call can be shaped by untrusted page
   content it just captured — the same threat model `validate_safe_name` already takes
-  seriously for flow/capture names. Nothing stopped `describe_screenshot("/Users/x/.env")` or a
+  seriously for flow/capture names. Nothing stopped `describe_screenshot("/home/project/.env")` or a
   renamed secrets file: the tool base64-encodes the whole file and ships it to Anthropic/
   OpenAI/Ollama regardless of content, a real exfiltration primitive if an agent is manipulated
   via a prompt-injection payload on a captured page. An extension check alone would be trivial
