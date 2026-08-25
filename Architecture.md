@@ -219,3 +219,9 @@ sequenceDiagram
   agent needed. Fixed by adding the same five params to both tool signatures, typed as
   `Literal`s (matching the discoverability lesson from typing `describe_screenshot`'s
   `provider`) rather than bare `str`, and passing them straight through.
+- **`describe_screenshot` had the same param-parity gap, one field over.** `VisionConfig.prompt`
+  is a real, TOML-configurable field, but the tool wrapper only ever exposed `provider`/`model`/
+  `structured_metadata`, silently falling back to the built-in generic prompt no matter what an
+  agent needed. Fixed by adding an opt-in `prompt: Optional[str] = None` param, only forwarded
+  into the `VisionConfig(...)` call when given — passing `prompt=None` explicitly would instead
+  fail validation, since the field is typed `str`, not `str | None`.
